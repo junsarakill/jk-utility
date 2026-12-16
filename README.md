@@ -89,7 +89,7 @@ git commit -m "Remove jk-utility submodule"
 서브모듈 스크립트를 바로 사용하지 않고, JKUtility.ahk 로 상속 받아 사용하여 메인 레포지토리 별로 커스텀하여 사용합니다.
 
 ```bash
-#Include libs/jk-utility/JKUtilitBase.ahk
+#Include libs/jk-utility/JKUtilityBase.ahk
 
 class JKUtility extends JKUtilityBase
 {
