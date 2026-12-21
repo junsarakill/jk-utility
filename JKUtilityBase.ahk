@@ -450,10 +450,10 @@ class JKUtilityBase
      * #### 디버그 로그 용 메시지 출력
      * *
      * @param {String} msg - 메시지 문자열
-     * @returns {void} - 반환값 설명
+     * @returns {String} - 최종 전체 로그 메시지
      * @example JKUtility.Log("asd")
      */
-    static Log(msg) 
+    static Log(msg, isSaveFile := false, logDir := A_ScriptDir "\Log") 
     {
         ; 로그 호출 위치
         logLocation := Error("", -1)
@@ -465,6 +465,10 @@ class JKUtilityBase
         ; OutputDebug(fullMsg) 
         ; VS Code 터미널(Stdout) 출력용
         try FileAppend(fullMsg, "*") 
+
+        ; @@ 로그 저장 로직
+
+        return fullMsg
     }
 
     /**
