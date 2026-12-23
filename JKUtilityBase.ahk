@@ -453,23 +453,27 @@ class JKUtilityBase
      * @returns {String} - 최종 전체 로그 메시지
      * @example JKUtility.Log("asd")
      */
-    static Log(msg, isSaveFile := false, logDir := A_ScriptDir "\Log") 
+    static Log(msg, isSaveFile := false, logDir := A_ScriptDir "\Log")
     {
+        ; 타임스탬프 생성
+        timestamp := FormatTime(, "yyyy-MM-dd HH:mm:ss")
+
         ; 로그 호출 위치
         logLocation := Error("", -1)
         SplitPath(logLocation.File, &fileName)
 
-        fullMsg := msg " <== [ " fileName ":" logLocation.Line "]`n" 
+        fullMsg := "[" timestamp "] " msg " <== [ " fileName ":" logLocation.Line "]`n"
 
-        ; ; 디버그 뷰어용
-        ; OutputDebug(fullMsg) 
+        ; 디버그 뷰어용
+        ; OutputDebug(fullMsg)
         ; VS Code 터미널(Stdout) 출력용
-        try FileAppend(fullMsg, "*") 
+        try FileAppend(fullMsg, "*")
 
         ; @@ 로그 저장 로직
 
         return fullMsg
     }
+
 
     /**
      * #### 쉼표 문자열 배열 변환
