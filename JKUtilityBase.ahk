@@ -3,8 +3,8 @@
 /************************************************************************
  * @description 유용한 전역 기능들
  * @author JKAKK
- * @date 2026/05/25
- * @version 0.0.3
+ * @date 2026/12/26
+ * @version 0.0.4
  ***********************************************************************/
 
 /** x,y 2차원 자료구조 */
@@ -623,5 +623,80 @@ class JKUtilityBase
             if(HasMethod(callback, "Call"))
                 callback(params*)
         }
+    }
+
+    ; 문자열 내 경로를 파일명(또는 지정한 세그먼트 수) 중심으로 축약
+    static ShortenPathsInText(text, mode := "basename", maxLen := 0)
+    {
+        ; Windows 드라이브 경로 및 UNC 경로 매칭
+        pattern := "i)([A-Za-z]:\\(?:[^\\\r\n]+\\)*[^\\\r\n]+|\\\\[^\\\r\n\\]+\\[^\\\r\n\\]+(?:\\[^\\\r\n]+)*)"
+        pos := 1
+        out := ""
+
+        while RegExMatch(text, pattern, &m, pos)
+        {
+            out .= SubStr(text, pos, m.Pos(0) - pos)
+            out .= this.ShortenPath(m[0], mode, maxLen)
+            pos := m.Pos(0) + m.Len(0)
+        }
+
+        out .= SubStr(text, pos)
+        return out
+    }
+
+    ; 단일 경로 축약
+    static ShortenPath(pathStr, mode := "basename", maxLen := 0)
+    {
+        ; 구분자 정규화 후 마지막 세그먼트 추출
+        normalized := StrReplace(pathStr, "/", "\")
+        parts := StrSplit(normalized, "\")
+        if (parts.Length = 0)
+            return pathStr
+
+        result := pathStr
+        switch mode
+        {
+            case "basename":
+                result := parts[parts.Length]
+            case "parent":
+                if (parts.Length >= 2)
+                    result := parts[parts.Length - 1] "\" parts[parts.Length]
+                else
+                    result := parts[parts.Length]
+            default:
+                result := parts[parts.Length]
+        }
+
+        if (maxLen > 0 && StrLen(result) > maxLen)
+            result := this.TruncateMiddle(result, maxLen)
+
+        return result
+    }
+
+    ; 긴 파일명/문자열의 가운데를 줄임표로 축약
+    static TruncateMiddle(str, maxLen)
+    {
+        if (maxLen <= 3 || StrLen(str) <= maxLen)
+            return str
+
+        headLen := Floor((maxLen - 1) / 2)
+        tailLen := maxLen - 1 - headLen
+        return SubStr(str, 1, headLen) "…" SubStr(str, -tailLen)
+    }    
+    
+    ; 배열을 구분자로 합치는 보조 함수
+    static JoinArray(arr, sep := ", ")
+    {
+        result := ""
+
+        for index, item in arr
+        {
+            if (index > 1)
+                result .= sep
+
+            result .= item
+        }
+
+        return result
     }
 }
