@@ -448,7 +448,6 @@ class JKUtilityBase
 
     /**
      * #### 디버그 로그 용 메시지 출력
-     * *
      * @param {String} msg - 메시지 문자열
      * @returns {String} - 최종 전체 로그 메시지
      * @example JKUtility.Log("asd")
@@ -469,15 +468,33 @@ class JKUtilityBase
         ; VS Code 터미널(Stdout) 출력용
         try FileAppend(fullMsg, "*")
 
-        ; @@ 로그 저장 로직
+        ; 로그 저장 로직
+        if(isSaveFile)
+            this.WriteLogFile(fullMsg, logDir)
 
         return fullMsg
+    }
+
+    /**
+     * #### 로그를 YYYY-MM-DD.log 파일에 기록
+     * @param {String} fullMsg - 기록할 전체 로그 메시지
+     * @param {String} logDir - 로그 파일을 저장할 디렉터리 경로
+     * @example JKUtility.WriteLogFile(fullMsg, "./Log")
+     */
+    static WriteLogFile(fullMsg, logDir)
+    {
+        if !DirExist(logDir)
+            DirCreate(logDir)
+
+        fileName := FormatTime(, "yyyy-MM-dd") ".log"
+        filePath := logDir "\" fileName
+
+        FileAppend(fullMsg "`n", filePath, "UTF-8")
     }
 
 
     /**
      * #### 쉼표 문자열 배열 변환
-     * 
      * @description , 가 들어간 string이 들어간 데이터를 배열로 변환해주는 재귀
      * @param {Map|Array|String} data - , 가 들어간 string이 있는 맵, 배열, 문자열
      * @returns {Map|Array|String} - 변환된 데이터
@@ -515,8 +532,9 @@ class JKUtilityBase
     }
 
     /**
-     * #### 시스템 커서 표시
-     * @param {Bool} value - 표시 유무
+     * #### 시스템 커서 표시 여부 설정
+     * @param {Boolean} value - 커서 표시 유무 (false면 투명 커서로 교체, true면 원래 커서로 복구)
+     * @example JKUtility.SetVisibleCursor(false)
      */
     static SetVisibleCursor(value)
     {
