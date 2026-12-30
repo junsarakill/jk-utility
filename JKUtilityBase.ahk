@@ -3,11 +3,11 @@
 /************************************************************************
  * @description 유용한 전역 기능들
  * @author JKAKK
- * @date 2026/12/26
- * @version 0.0.4
+ * @date 2026/12/30
+ * @version 0.0.5
  ***********************************************************************/
 
-/** x,y 2차원 자료구조 */
+; #region MARK:
 class Vector2d 
 {
     /** @type {Number} */
@@ -63,6 +63,10 @@ class Vector2d
     }
 }
 
+; #endregion
+
+
+;#region MARK:
 class JKEnum
 {
     ; 오디오 데이터 흐름 방향
@@ -191,7 +195,9 @@ class JKEnum
     }
 }
 
-/** #### 범용 사용 클래스 */
+; #endregion
+
+; #region MARK: 범용 유틸
 class JKUtilityBase 
 {
     ; MARK: 전역 변수 단
@@ -209,22 +215,23 @@ class JKUtilityBase
     /**
      * #### 시트 확장자
      * @type {String} 
-     * @example asd := this.SHEET_FOLDER . gameName . this.SHEET_EXT
+     * @example asd := JKUtility.SHEET_FOLDER . gameName . JKUtility.SHEET_EXT
      */
     static SHEET_EXT => this._sheetEXT
     
     ; MARK: 전역 함수 단
 
+    ; #region MARK: 시트 파싱 관련
+
     /**
      * #### CSV 한 줄 파싱
-     * *
      * @description row 안 값에 , 나 " 가 있을 경우를 처리
      * @param {String} line - csv row 한 개
-     * @returns {Array} - 파싱된 배열
+     * @returns {Array<String>} - 파싱된 배열
      */
     static ParseCSVLine(line) 
     {
-        /** @type {Array} */
+        /** @type {Array<String>} */
         result := []
 
         loop parse, line, "CSV"
@@ -236,7 +243,10 @@ class JKUtilityBase
     }
 
     /**
-     * #### 시트 데이터를 마스터키를 가진 맵으로 불러오기
+     * #### 시트 데이터를 마스터키 기반의 중첩 Map으로 로드
+     * @description CSV 데이터를 파싱하여 마스터키를 기준으로 각 행을 Map 객체로 저장한다.
+     *              각 행의 데이터는 헤더명을 Key로 사용하여 접근할 수 있다.
+     * 
      * @see JKUtilityBase.LoadPrioritySheetData | 실사용할때는 이 함수로
      * @param {String} csvFilePath - 시트 전체 경로
      * @param {String} keyHeader - 마스터키로 할 col 이름 | 비지정 시 첫 번째 헤더로 자동 지정
@@ -244,26 +254,30 @@ class JKUtilityBase
      */
     static LoadSheetData(csvFilePath, keyHeader := "")
     {
+        /** @type {Map<String, Map<String, String>>} */
+        dataMap := Map()
+
+        if(!FileExist(csvFilePath))
+            return dataMap
+
         csvData := FileRead(csvFilePath, "UTF-8")
 
         ; 행 분리
+        /** @type {Array<String>} */
         rows := StrSplit(csvData, "`n", "`r")
     
         ; 헤더 가져오기
-        /** @type {Array} */
+        /** @type {Array<String>} */
         headers := this.ParseCSVLine(rows[1])
         ; 마스터 키 지정 없으면 가져오기
         if(keyHeader = "")
             keyHeader := headers[1]
-    
-        ; 시트 구분해서 구조체(map을 가진 배열)에 저장
-        dataMap := Map()
         
         for i, row in rows 
         {
             if(i = 1 || row = "")
                 continue
-            /** @type {Array} */
+            /** @type {Array<String>} */
             rowData := this.ParseCSVLine(row)
             field := Map()
             masterKey := unset
@@ -292,42 +306,86 @@ class JKUtilityBase
      * #### 우선 순위 있는 시트 데이터 불러오기
      * 
      * @description 로컬 설정 및 공통 기본값 파일의 우선순위를 고려하여 
-     * 시트 데이터를 탐색하고 구조체로 변환하여 불러옵니다.
+     *              시트 데이터를 탐색하고 구조체로 변환하여 불러옵니다.
      * 
      * **[파일 탐색 순서]**
      * 1. `{folderPath}/{fileName}.{ext}` (분리 없는 파일 - 최우선)
      * 2. `{folderPath}/{fileName}.local.{ext}` (개별 설정 파일)
      * 3. `{folderPath}/{fileName}.default.{ext}` (공통 기본값 파일 - 최하위)
+     * 
      * @param {String} csvFolderPath - 시트 폴더 경로
      * @param {String} csvFileName - 시트 파일 이름 (확장자 없이)
      * @param {String} keyHeader - 마스터키로 할 col 이름 | 비지정 시 첫 번째 헤더로 자동 지정
-     * @returns {Map<Stirng, Map<String,String>>} - 맵 [마스터키헤더 : {맵[헤더] : 값}]
+     * @returns {Map<String, Map<String, String>>} - 맵 [마스터키헤더 : {맵[헤더] : 값}]
+     * 
      * @example 
      * sheetData := JKUtilityBase.LoadPrioritySheetData(path, name)
      * name := sheetData["keyHeader"]["name"]
      */
     static LoadPrioritySheetData(csvFolderPath, csvFileName, keyHeader := "")
     {
-        ; 파일 경로
-        csvPath := this.GetPriorityFilePath(csvFolderPath, csvFileName)
-
         /** 반환할 시트 데이터  
-         * @type {Map} 
+         * @type {Map<String, Map<String, String>>} 
          */
         sheetData := Map()
 
+        ; 파일 경로
+        csvPath := this.GetPriorityFilePath(csvFolderPath, csvFileName)
+
         ; 경로 설정 확인
         if(csvPath = "")
-        {
             JKUtilityBase.Log("경로 문제 발생, 폴더 경로 : " csvFolderPath " 파일 이름 : " csvFileName)
-            return sheetData
-        }
-    
         ; 해당 경로로 시트 데이터 받기
-        sheetData := this.LoadSheetData(csvPath, keyHeader)
+        else
+            sheetData := this.LoadSheetData(csvPath, keyHeader)
 
         return sheetData
     }
+
+    /**
+     * #### 우선 순위 있는 파일 탐색
+     * **[파일 탐색 순서]**
+     * 1. `{folderPath}/{fileName}.{ext}` (분리 없는 파일 - 최우선)
+     * 2. `{folderPath}/{fileName}.local.{ext}` (개별 설정 파일)
+     * 3. `{folderPath}/{fileName}.default.{ext}` (공통 기본값 파일 - 최하위)
+     * @param {String} csvFolderPath - 시트 폴더 경로
+     * @param {String} csvFileName - 시트 파일 이름 (확장자 없이)
+     * @returns {String} - 파일 전체 경로
+     */
+    static GetPriorityFilePath(csvFolderPath, csvFileName)
+    {
+        static priorityAry := [
+            ""
+            ,".local"
+            ,".default"
+        ]
+
+        ; 폴더 경로 끝에 구분자가 없는 경우 추가
+        if(SubStr(csvFolderPath, -1) != "\")
+            csvFolderPath .= "\"
+
+        ; 조합될 경로
+        csvPath := ""
+        ; 우선순위 순 파일 탐색
+        for curPR in priorityAry
+        {
+            ; 경로 조합
+            curCSVPath := csvFolderPath . csvFileName . curPR . this.SHEET_EXT
+    
+            ; 존재확인 
+            if(FileExist(curCSVPath))
+            {
+                ; 있으면 해당 경로 확정 포 종료
+                csvPath := curCSVPath
+                break
+            }
+        }
+
+        return csvPath
+    }
+
+    ; #endregion
+
     
     ; 관리자 권한 체크 및 재실행
     static RunAdmin()
@@ -593,43 +651,7 @@ class JKUtilityBase
         }
     }
 
-    /**
-     * #### 우선 순위 있는 파일 탐색
-     * **[파일 탐색 순서]**
-     * 1. `{folderPath}/{fileName}.{ext}` (분리 없는 파일 - 최우선)
-     * 2. `{folderPath}/{fileName}.local.{ext}` (개별 설정 파일)
-     * 3. `{folderPath}/{fileName}.default.{ext}` (공통 기본값 파일 - 최하위)
-     * @param {String} csvFolderPath - 시트 폴더 경로
-     * @param {String} csvFileName - 시트 파일 이름 (확장자 없이)
-     * @returns {String} - 파일 전체 경로
-     */
-    static GetPriorityFilePath(csvFolderPath, csvFileName)
-    {
-        static priorityAry := [
-            ""
-            ,".local"
-            ,".default"
-        ]
-
-        ; 조합될 경로
-        csvPath := ""
-        ; 우선순위 순 파일 탐색
-        for curPR in priorityAry
-        {
-            ; 경로 조합
-            curCSVPath := csvFolderPath . csvFileName . curPR . this.SHEET_EXT
     
-            ; 존재확인 
-            if(FileExist(curCSVPath))
-            {
-                ; 있으면 해당 경로 확정 포 종료
-                csvPath := curCSVPath
-                break
-            }
-        }
-
-        return csvPath
-    }
 
     static CallMulticastDel(delAry, params*)
     {
@@ -718,3 +740,5 @@ class JKUtilityBase
         return result
     }
 }
+
+; #endregion
