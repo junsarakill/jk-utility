@@ -384,7 +384,7 @@ class JKUtilityBase
         return csvPath
     }
 
-    ; #endregion
+    ; #endregion 시트 파싱
 
     
     ; 관리자 권한 체크 및 재실행
@@ -504,13 +504,17 @@ class JKUtilityBase
         return classAry
     }
 
+    ; #region MARK: 로그 관련
+    
+    static DEFAULT_LOG_DIR := A_ScriptDir "\Log"
+
     /**
      * #### 디버그 로그 용 메시지 출력
      * @param {String} msg - 메시지 문자열
      * @returns {String} - 최종 전체 로그 메시지
      * @example JKUtility.Log("asd")
      */
-    static Log(msg, isSaveFile := false, logDir := A_ScriptDir "\Log")
+    static Log(msg, isSaveFile := false, logDir := "")
     {
         ; 타임스탬프 생성
         timestamp := FormatTime(, "yyyy-MM-dd HH:mm:ss")
@@ -526,7 +530,11 @@ class JKUtilityBase
         ; VS Code 터미널(Stdout) 출력용
         try FileAppend(fullMsg, "*")
 
+
         ; 로그 저장 로직
+        if(!logDir)
+            logDir := this.DEFAULT_LOG_DIR
+        
         if(isSaveFile)
             this.WriteLogFile(fullMsg, logDir)
 
@@ -549,6 +557,9 @@ class JKUtilityBase
 
         FileAppend(fullMsg "`n", filePath, "UTF-8")
     }
+
+    ; #endregion 로그
+
 
 
     /**
